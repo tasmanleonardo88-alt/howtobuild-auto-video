@@ -1,0 +1,101 @@
+name: Daily Howtobuild 3D Video to YouTube
+
+on:
+  schedule:
+    # 12:00 UTC = 19:00 WIB (Asia/Jakarta) every day
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Topik video khusus (kosongkan agar AI memilih topik baru otomatis)'
+        required: false
+        default: ''
+      privacy_status:
+        description: 'Status privasi YouTube saat upload'
+        required: false
+        default: 'unlisted'
+        type: choice
+        options:
+          - unlisted
+          - public
+          - private
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Generate episode script & topic with Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MANUAL_TOPIC: ${{ inputs.topic || '' }}
+        run: node scripts/generate-episode.mjs
+
+      - name: Generate voiceover, BGM, SFX & timeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/generate-audio.mjs
+
+      - name: Render 1080x1920 3D vertical video
+        run: node scripts/render-video.mjs
+
+      - name: Commit updated episode history
+        run: |
+          git config user.name "Howtobuild Bot"
+          git config user.email "bot@howtobuild.id"
+          git add episodes/history.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: record episode $(node -p "require('./dist/metadata.json').slug")"
+            git push
+          fi
+
+      - name: Publish video to GitHub Release & trigger Zapier YouTube upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ZAPIER_WEBHOOK_URL: ${{ secrets.ZAPIER_WEBHOOK_URL }}
+          PRIVACY_STATUS: ${{ inputs.privacy_status || 'unlisted' }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+            const meta = JSON.parse(fs.readFileSync("dist/metadata.json", "utf8"));
+            const tag = `ep-${meta.date.replace(/-/g, "")}-${meta.slug}-${Date.now().toString().slice(-4)}`;
+            execFileSync("gh", [
+              "release", "create", tag, meta.filePath,
+              "--title", `${meta.date} - ${meta.topic}`,
+              "--notes", meta.description
+            ], { stdio: "inherit" });
+            const repo = process.env.GITHUB_REPOSITORY;
+            const videoUrl = `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(meta.fileName)}`;
+            console.log("Release asset URL:", videoUrl);
+            fetch(process.env.ZAPIER_WEBHOOK_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                video_url: videoUrl,
+                title: meta.title,
+                description: meta.description,
+                tags_csv: meta.tagsCsv,
+                privacy_status: process.env.PRIVACY_STATUS || "unlisted"
+              })
+            }).then(async (r) => {
+              const txt = await r.text();
+              console.log("Zapier webhook response:", r.status, txt);
+              if (!r.ok) process.exit(1);
+            });
+          '
