@@ -73,62 +73,79 @@ function pcmToWav(pcmBuf, sampleRate, outPath) {
   fs.writeFileSync(outPath, Buffer.concat([header, pcmBuf]));
 }
 
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
 async function synthGeminiTTS(apiKey, text, wavOut) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            {
-              text: `Bacakan narasi edukasi YouTube Shorts bahasa Indonesia ini dengan gaya ceria, antusias, jelas, dan bertempo cepat alami:\n${text}`
+  let lastErr;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `Bacakan narasi edukasi YouTube Shorts bahasa Indonesia ini dengan gaya ceria, antusias, jelas, dan bertempo cepat alami:\n${text}`
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Puck' }
             }
-          ]
-        }
-      ],
-      generationConfig: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Puck' }
           }
         }
-      }
-    })
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini TTS HTTP ${res.status}: ${errText.slice(0, 200)}`);
+      })
+    });
+    if (res.status === 429 || res.status === 503) {
+      const errText = await res.text();
+      lastErr = new Error(`Gemini TTS HTTP ${res.status}: ${errText.slice(0, 200)}`);
+      const waitMs = res.status === 429 ? 25000 : 8000;
+      console.log(`[generate-audio] Gemini TTS HTTP ${res.status} (attempt ${attempt}/4), waiting ${waitMs / 1000}s...`);
+      await sleep(waitMs);
+      continue;
+    }
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Gemini TTS HTTP ${res.status}: ${errText.slice(0, 200)}`);
+    }
+    const data = await res.json();
+    const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+    if (!inline?.data) throw new Error('Gemini TTS returned no inline audio');
+    const rawPcm = Buffer.from(inline.data, 'base64');
+    const rawWav = wavOut.replace(/\.wav$/, '.raw.wav');
+    pcmToWav(rawPcm, 24000, rawWav);
+    execFileSync(
+      ffmpegPath,
+      [
+        '-y',
+        '-i', rawWav,
+        '-af', 'silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,aresample=48000',
+        '-ac', '2',
+        '-c:a', 'pcm_s16le',
+        wavOut
+      ],
+      { stdio: 'ignore' }
+    );
+    fs.unlinkSync(rawWav);
+    return;
   }
-  const data = await res.json();
-  const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-  if (!inline?.data) throw new Error('Gemini TTS returned no inline audio');
-  const rawPcm = Buffer.from(inline.data, 'base64');
-  const rawWav = wavOut.replace(/\.wav$/, '.raw.wav');
-  pcmToWav(rawPcm, 24000, rawWav);
-  execFileSync(
-    ffmpegPath,
-    [
-      '-y',
-      '-i', rawWav,
-      '-af', 'silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,aresample=48000',
-      '-ac', '2',
-      '-c:a', 'pcm_s16le',
-      wavOut
-    ],
-    { stdio: 'ignore' }
-  );
-  fs.unlinkSync(rawWav);
+  throw lastErr || new Error('Gemini TTS failed after retries');
 }
 
 async function synthEdgeTTS(text, wavOut) {
   const tts = new MsEdgeTTS();
   await tts.setMetadata('id-ID-ArdiNeural', OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
   const mp3Tmp = wavOut.replace(/\.wav$/, '.mp3');
-  const { audioStream } = tts.toStream(text, { rate: '+8%', pitch: '+2Hz' });
+  const { audioStream } = tts.toStream(text);
   await new Promise((resolve, reject) => {
     const ws = fs.createWriteStream(mp3Tmp);
     audioStream.pipe(ws);
