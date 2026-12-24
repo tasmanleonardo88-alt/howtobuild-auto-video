@@ -45,7 +45,7 @@ const VALID_MODELS = new Set([
 const VALID_ENVS = new Set(['ocean', 'sky', 'city', 'underground', 'space']);
 
 async function callGemini(apiKey, prompt) {
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   let lastErr;
   for (const model of models) {
     try {
