@@ -1,12 +1,39 @@
 {
   "channel": "Howtobuild (@howtobuildd)",
   "episodes": [
-    { "date": "2026-12-09", "topic": "Cara Membangun Jembatan Raksasa (Bridge)" },
-    { "date": "2026-12-09", "topic": "Cara Membangun Terusan Suez (Suez Canal)" },
-    { "date": "2026-12-10", "topic": "Cara Membangun Gedung Pencakar Langit (Skyscraper)" },
-    { "date": "2026-12-12", "topic": "Cara Membangun Kapal Induk Raksasa (Aircraft Carrier)" },
-    { "date": "2026-12-19", "topic": "Cara Pembuatan Pesawat Siluman B-2 Spirit" },
-    { "date": "2026-12-22", "topic": "Cara Pembuatan Bensin dari Minyak Bumi" },
-    { "date": "2026-12-24", "topic": "Cara Membuat Kapal Tanker Raksasa & Kenapa Bisa Mengapung" }
+    {
+      "date": "2026-12-09",
+      "topic": "Cara Membangun Jembatan Raksasa (Bridge)"
+    },
+    {
+      "date": "2026-12-09",
+      "topic": "Cara Membangun Terusan Suez (Suez Canal)"
+    },
+    {
+      "date": "2026-12-10",
+      "topic": "Cara Membangun Gedung Pencakar Langit (Skyscraper)"
+    },
+    {
+      "date": "2026-12-12",
+      "topic": "Cara Membangun Kapal Induk Raksasa (Aircraft Carrier)"
+    },
+    {
+      "date": "2026-12-19",
+      "topic": "Cara Pembuatan Pesawat Siluman B-2 Spirit"
+    },
+    {
+      "date": "2026-12-22",
+      "topic": "Cara Pembuatan Bensin dari Minyak Bumi"
+    },
+    {
+      "date": "2026-12-24",
+      "topic": "Cara Membuat Kapal Tanker Raksasa & Kenapa Bisa Mengapung"
+    },
+    {
+      "date": "2026-12-24",
+      "slug": "cara-membangun-kereta-cepat-bawah-laut",
+      "topic": "Cara Membangun Kereta Cepat Bawah Laut",
+      "title": "Gimana Caranya Bikin Kereta Cepat Menembus Dasar Laut? 🚆🌊 #shorts"
+    }
   ]
 }
