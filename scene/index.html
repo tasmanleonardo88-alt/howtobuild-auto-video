@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+  <title>Howtobuild 3D Engineering Shorts</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #EDE4D3;
+      font-family: 'Segoe UI', 'Inter', 'DejaVu Sans', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+    #canvas-container canvas { display: block; width: 1080px; height: 1920px; }
+    .top-scrim {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 430px;
+      background: linear-gradient(180deg, rgba(237,228,211,0.92) 0%, rgba(237,228,211,0.5) 58%, rgba(237,228,211,0) 100%);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .bottom-scrim {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 600px;
+      background: linear-gradient(0deg, rgba(15,23,42,0.58) 0%, rgba(15,23,42,0.2) 55%, rgba(15,23,42,0) 100%);
+      pointer-events: none;
+      z-index: 5;
+    }
+    #progress-bar-bg {
+      position: fixed;
+      top: 72px;
+      left: 64px;
+      right: 64px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.14);
+      z-index: 30;
+      overflow: hidden;
+    }
+    #progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #2563EB;
+      border-radius: 999px;
+    }
+    #brand-badge {
+      position: fixed;
+      top: 96px;
+      right: 64px;
+      background: rgba(15, 23, 42, 0.84);
+      color: #F8FAFC;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 10px 20px;
+      border-radius: 999px;
+      z-index: 30;
+    }
+    #header {
+      position: fixed;
+      top: 155px;
+      left: 64px;
+      max-width: 880px;
+      z-index: 20;
+    }
+    .kicker-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .kicker-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #2563EB;
+      box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.2);
+    }
+    .kicker-text {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #334155;
+      text-transform: uppercase;
+    }
+    .section-title {
+      font-size: 58px;
+      font-weight: 900;
+      line-height: 1.16;
+      color: #0F172A;
+      letter-spacing: -0.02em;
+    }
+    .section-title .hl {
+      color: #2563EB;
+    }
+    #stat-card {
+      position: fixed;
+      top: 390px;
+      right: 64px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px solid rgba(15, 23, 42, 0.1);
+      border-radius: 26px;
+      padding: 20px 28px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+      z-index: 25;
+      text-align: right;
+      min-width: 220px;
+    }
+    #stat-value {
+      font-size: 46px;
+      font-weight: 900;
+      color: #0F172A;
+      line-height: 1.05;
+    }
+    #stat-label {
+      font-size: 20px;
+      font-weight: 700;
+      color: #475569;
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    #callout-badge {
+      position: fixed;
+      bottom: 455px;
+      left: 64px;
+      background: rgba(37, 99, 235, 0.94);
+      color: #FFFFFF;
+      font-size: 24px;
+      font-weight: 800;
+      padding: 12px 24px;
+      border-radius: 16px;
+      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.35);
+      z-index: 25;
+    }
+    #caption-wrap {
+      position: fixed;
+      bottom: 215px;
+      left: 56px;
+      right: 56px;
+      display: flex;
+      justify-content: center;
+      z-index: 30;
+    }
+    #caption-box {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 14px;
+      padding: 18px 26px;
+      border-radius: 24px;
+      background: rgba(15, 23, 42, 0.78);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+    }
+    .cap-word {
+      font-size: 50px;
+      font-weight: 900;
+      color: #F8FAFC;
+      line-height: 1.15;
+      text-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+    }
+    .cap-word.active {
+      color: #FACC15;
+      transform: scale(1.08);
+    }
+    .cap-word.hl {
+      color: #38BDF8;
+    }
+    .cap-word.active.hl {
+      color: #FDE047;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div class="top-scrim"></div>
+  <div class="bottom-scrim"></div>
+  <div id="progress-bar-bg"><div id="progress-bar-fill"></div></div>
+  <div id="brand-badge">HOWTOBUILD.ID</div>
+
+  <div id="header">
+    <div class="kicker-row">
+      <div class="kicker-dot" id="kicker-dot"></div>
+      <div class="kicker-text" id="kicker-text">HOW TO BUILD</div>
+    </div>
+    <div class="section-title" id="section-title"></div>
+  </div>
+
+  <div id="stat-card">
+    <div id="stat-value">3D</div>
+    <div id="stat-label">Engineering</div>
+  </div>
+
+  <div id="callout-badge">Animasi 3D</div>
+
+  <div id="caption-wrap">
+    <div id="caption-box"></div>
+  </div>
+
+  <script type="module" src="/scene/app.js"></script>
+</body>
+</html>
